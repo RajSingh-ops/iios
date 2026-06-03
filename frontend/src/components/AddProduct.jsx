@@ -102,9 +102,9 @@ export default function AddProduct({ setRefreshKey, setToast }) {
                 <div className="card">
                     <div className="card-title"><span className="icon">📋</span> Bulk Add</div>
                     <div className="form-group">
-                        <label>One product per line — <code style={{background:'#f0fdf4',padding:'0.1rem 0.4rem',borderRadius:'4px',fontSize:'0.78rem'}}>name qty [bp] [sp]</code></label>
+                        <label>One product per line — <code style={{background:'#1e293b',padding:'0.1rem 0.4rem',borderRadius:'4px',fontSize:'0.78rem',color:'#60a5fa'}}>name qty [bp] [sp]</code></label>
                         <textarea rows="8" placeholder="mango 5 10 20&#10;apple 10 15 25"
-                            style={{width:'100%',padding:'0.55rem 0.85rem',background:'#ffffff',border:'1px solid #d1d5db',borderRadius:'8px',fontFamily:'monospace',fontSize:'0.82rem',resize:'vertical',lineHeight:1.6}}
+                            style={{width:'100%',padding:'0.55rem 0.85rem',background:'#0f172a',border:'1px solid #334155',color:'#f8fafc',borderRadius:'8px',fontFamily:'monospace',fontSize:'0.82rem',resize:'vertical',lineHeight:1.6}}
                             value={bulkAddText} onChange={e => setBulkAddText(e.target.value)}></textarea>
                     </div>
                     <p style={{fontSize:'0.75rem',color:'#94a3b8',marginBottom:'0.75rem'}}>💡 BP and SP are optional.</p>
@@ -117,9 +117,9 @@ export default function AddProduct({ setRefreshKey, setToast }) {
                 <div className="card">
                     <div className="card-title"><span className="icon">📉</span> Bulk Sell</div>
                     <div className="form-group">
-                        <label>One product per line — <code style={{background:'#fff1f2',color:'#be123c',padding:'0.1rem 0.4rem',borderRadius:'4px',fontSize:'0.78rem'}}>name qty</code></label>
+                        <label>One product per line — <code style={{background:'#3f1014',color:'#fca5a5',padding:'0.1rem 0.4rem',borderRadius:'4px',fontSize:'0.78rem'}}>name qty</code></label>
                         <textarea rows="8" placeholder="mango 2&#10;apple 5"
-                            style={{width:'100%',padding:'0.55rem 0.85rem',background:'#ffffff',border:'1px solid #d1d5db',borderRadius:'8px',fontFamily:'monospace',fontSize:'0.82rem',resize:'vertical',lineHeight:1.6}}
+                            style={{width:'100%',padding:'0.55rem 0.85rem',background:'#0f172a',border:'1px solid #334155',color:'#f8fafc',borderRadius:'8px',fontFamily:'monospace',fontSize:'0.82rem',resize:'vertical',lineHeight:1.6}}
                             value={bulkSellText} onChange={e => setBulkSellText(e.target.value)}></textarea>
                     </div>
                     <p style={{fontSize:'0.75rem',color:'#94a3b8',marginBottom:'0.75rem'}}>💡 Will reduce quantity or delete the item if stock reaches 0.</p>

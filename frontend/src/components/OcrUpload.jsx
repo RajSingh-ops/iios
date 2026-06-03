@@ -39,7 +39,7 @@ export default function OcrUpload({ setToast }) {
         <div className="tab-content active">
             <div className="card" style={{ maxWidth: '600px' }}>
                 <div className="card-title"><span className="icon">📷</span> OCR Stock Entry</div>
-                <p style={{ fontSize: '0.82rem', color: '#6b7280', marginBottom: '1rem' }}>
+                <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: '1rem' }}>
                     Upload an image containing product details (Name Qty BP SP). BP and SP are optional.
                 </p>
                 
@@ -90,14 +90,14 @@ export default function OcrUpload({ setToast }) {
                                 <h4>✅ Processed Entries</h4>
                                 <div>
                                     {result.updatedStock?.length > 0 ? result.updatedStock.map((s, i) => (
-                                        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid #e2e8f0' }}>
+                                        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0', borderBottom: '1px solid #334155' }}>
                                             <span style={{ fontWeight: 500 }}>{s.product}</span>
                                             <span style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
                                                 <span className="badge badge-in">+{s.addedQty}</span>
-                                                <span style={{ fontSize: '0.78rem', color: '#6b7280' }}>Total: {s.newQty}</span>
+                                                <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Total: {s.newQty}</span>
                                             </span>
                                         </div>
-                                    )) : <p style={{ fontSize: '0.82rem', color: '#6b7280' }}>No valid entries found</p>}
+                                    )) : <p style={{ fontSize: '0.82rem', color: '#94a3b8' }}>No valid entries found</p>}
                                 </div>
                             </div>
                         )}

@@ -14,7 +14,8 @@ export default defineConfig({
       '/stats': 'http://127.0.0.1:8080',
       '/transaction': 'http://127.0.0.1:8080',
       '/transactions': 'http://127.0.0.1:8080',
-      '/uploadStockImage': 'http://127.0.0.1:8080'
+      '/uploadStockImage': 'http://127.0.0.1:8080',
+      '/ai': 'http://127.0.0.1:8080'
     }
   }
 })

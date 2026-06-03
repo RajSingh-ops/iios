@@ -3,7 +3,7 @@ import React from 'react';
 export default function Header({ user, onLogout }) {
     return (
         <div className="header">
-            <h1>📦 Stock Management System</h1>
+            <h1>📦 Intelligent Inventory Optimization System</h1>
             {user && (
                 <div className="header-actions" style={{ alignItems: 'center', gap: '1rem' }}>
                     <span style={{ color: '#fff', fontSize: '0.85rem' }}>

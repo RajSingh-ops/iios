@@ -7,7 +7,7 @@ export default function Landing({ onLogin }) {
             <div className="landing-content">
                 <h1 className="landing-title">Modernize Your Inventory.</h1>
                 <p className="landing-subtitle">
-                    A lightning-fast, premium stock management system. 
+                    A lightning-fast, premium inventory optimization system. 
                     Track your products, seamlessly bulk-update stock, process OCR entries, and analyze your real-time profit with zero hassle.
                 </p>
 

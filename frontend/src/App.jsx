@@ -5,6 +5,7 @@ import Products from './components/Products';
 import AddProduct from './components/AddProduct';
 import OcrUpload from './components/OcrUpload';
 import Transactions from './components/Transactions';
+import AiAssistant from './components/AiAssistant';
 
 export default function App() {
     const [user, setUser] = useState(null);
@@ -55,6 +56,8 @@ export default function App() {
                 {activeTab === 'add' && <AddProduct setRefreshKey={setRefreshKey} setToast={handleToast} />}
                 {activeTab === 'ocr' && <OcrUpload setToast={handleToast} />}
                 {activeTab === 'transactions' && <Transactions setToast={handleToast} />}
+
+                <AiAssistant setToast={handleToast} />
             </div>
 
             {toastMsg && (

@@ -52,7 +52,7 @@ export default function Transactions({ setToast }) {
                     <div className="stat-card">
                         <div className="stat-icon">📤</div>
                         <div className="stat-label">Money Earned (OUT)</div>
-                        <div className="stat-value" style={{ color: '#16a34a' }}>+₹{stats.totalEarned?.toLocaleString()}</div>
+                        <div className="stat-value" style={{ color: '#60a5fa' }}>+₹{stats.totalEarned?.toLocaleString()}</div>
                     </div>
                     <div className={`stat-card ${stats.currentBalance >= stats.startingBalance ? 'profit-positive' : 'profit-negative'}`}>
                         <div className="stat-icon">💰</div>
@@ -102,7 +102,7 @@ export default function Transactions({ setToast }) {
                                         <td>{tx.pro || '-'}</td>
                                         <td><span className={`badge badge-${isIn ? 'in' : 'out'}`}>{tx.type}</span></td>
                                         <td>{tx.qty}</td>
-                                        <td><strong style={{ color: isIn ? '#ef4444' : '#16a34a' }}>{isIn ? '-' : '+'}₹{amount}</strong></td>
+                                        <td><strong style={{ color: isIn ? '#ef4444' : '#60a5fa' }}>{isIn ? '-' : '+'}₹{amount}</strong></td>
                                         <td>{tx.note || '-'}</td>
                                         <td>{tx.transactionDate ? new Date(tx.transactionDate).toLocaleString() : '-'}</td>
                                     </tr>
