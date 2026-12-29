@@ -3,11 +3,13 @@ package com.stock.stockmanagement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
-
+import org.springframework.ai.vectorstore.VectorStore;
 import java.util.Optional;
 
 @Service
 public class StockService {
+    @Autowired
+    private VectorStore vectorStore;
 
     @Autowired
     private StockRepository stockRepository;
@@ -45,6 +47,8 @@ public class StockService {
         tx.stock = stock;
         stockTransactionRepository.save(tx);
 
+        //chunking embedding adding to vector db through spring ai
+        vectorStore.add(List.of(stock));
         return stock;
     }
 
