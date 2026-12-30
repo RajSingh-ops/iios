@@ -45,14 +45,11 @@ public class AiController {
                 return ResponseEntity.badRequest().body(response);
             }
 
-            List<Stock> stocks = stockRepository.findByUserId(user.id);
             List<StockTransaction> transactions = stockTransactionRepository.findAllByUserIdOrderByTransactionDateDesc(user.id);
 
             Map<String, Object> balanceStats = calculateBalance(user, transactions);
 
-            String inventoryContext = aiService.buildInventoryContext(stocks, transactions, balanceStats);
-
-            String aiResponse = aiService.chat(userMessage, inventoryContext);
+            String aiResponse = aiService.ask(userMessage + "\nBalance Stats: " + balanceStats, user.id);
 
             response.put("reply", aiResponse);
             response.put("model", "AI Assistant");
@@ -79,7 +76,7 @@ public class AiController {
             int bp = Integer.parseInt(body.get("bp").toString());
             int sp = Integer.parseInt(body.get("sp").toString());
 
-            String aiResponse = aiService.optimizePrice(product, bp, sp);
+            String aiResponse = aiService.optimizePrice(product, bp, sp, user.id);
 
             response.put("advice", aiResponse);
             return ResponseEntity.ok(response);

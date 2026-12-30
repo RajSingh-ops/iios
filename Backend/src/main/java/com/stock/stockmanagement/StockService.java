@@ -3,8 +3,14 @@ package com.stock.stockmanagement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class StockService {
@@ -16,7 +22,8 @@ public class StockService {
 
     @Autowired
     private StockTransactionRepository stockTransactionRepository;
-
+    //for chunking we need this
+    TokenTextSplitter splitter = TokenTextSplitter.builder().build();
     @Transactional
     public Stock addOrUpdateStock(User user, String name, int qty, int bp, int sp) {
         Optional<Stock> existing = stockRepository.findByUserIdAndProIgnoreCase(user.id, name);
@@ -47,9 +54,24 @@ public class StockService {
         tx.stock = stock;
         stockTransactionRepository.save(tx);
 
-        //chunking embedding adding to vector db through spring ai
-        vectorStore.add(List.of(stock));
+        //embedding adding to vector db through spring ai
+        syncStockEmbedding(stock);
         return stock;
+    }
+
+    public void syncStockEmbedding(Stock stock) {
+        // Deterministic UUID so re-adding/updating replaces the same row instead of creating duplicates
+        String docId = UUID.nameUUIDFromBytes(("stock-" + stock.id).getBytes(StandardCharsets.UTF_8)).toString();
+        vectorStore.delete(List.of(docId));
+        Document doc = Document.builder()
+                .id(docId)
+                .text("Product: " + stock.pro + ", Qty: " + stock.qty + ", Buying Price: " + stock.bp + ", Selling Price: " + stock.sp)
+                .metadata(Map.of(
+                        "userId", String.valueOf(stock.user.id),
+                        "stockId", String.valueOf(stock.id)
+                ))
+                .build();
+        vectorStore.add(List.of(doc));
     }
 
     @Transactional
@@ -75,11 +97,8 @@ public class StockService {
         tx.stock = stock;
         stockTransactionRepository.save(tx);
 
-        if (stock.qty == 0) {
-            stockRepository.deleteById(stock.id);
-        } else {
-            stockRepository.save(stock);
-        }
+        stockRepository.save(stock);
+        syncStockEmbedding(stock);
         return null;
     }
 }

@@ -35,17 +35,14 @@ public class StockController {
     @PostMapping("/addProduct")
     public String addProduct(@RequestHeader(value="X-User-Id", required=false) Long userId, @RequestBody Stock product){
         User user = getUser(userId);
-        List<Stock> l=stockRepository.findByUserId(user.id);
-        for(int i=0;i<l.size();i++){
-            Stock p=l.get(i);
-            if(p.pro.equals(product.pro)){
-                p.qty+= product.qty;
-                stockRepository.save(p);
-                return "saved";
-            }
+        Stock saved = stockService.addOrUpdateStock(user, product.pro, product.qty, product.bp, product.sp);
+        if (product.type1 != null && !product.type1.isBlank()) {
+            saved.type1 = product.type1;
         }
-        product.user = user;
-        stockRepository.save(product);
+        if (product.lowStockAlert > 0) {
+            saved.lowStockAlert = product.lowStockAlert;
+        }
+        stockRepository.save(saved);
         return "saved";
     }
 
@@ -146,6 +143,7 @@ public class StockController {
         if(b.isPresent()){
             Stock stock = b.get();
             if (!stock.user.id.equals(user.id)) return "Unauthorized";
+            if (stock.qty <= 0) return "Out of stock";
             stock.qty--;
 
             StockTransaction tx = new StockTransaction();
@@ -158,8 +156,8 @@ public class StockController {
             tx.stock = stock;
             stockTransactionRepository.save(tx);
 
-            if(stock.qty==0) stockRepository.deleteById(stock.id);
-            else stockRepository.save(stock);
+            stockRepository.save(stock);
+            stockService.syncStockEmbedding(stock);
             return "SOLD";
         }
         else{
@@ -218,6 +216,7 @@ public class StockController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid transaction type");
         }
         stockRepository.save(stock);
+        stockService.syncStockEmbedding(stock);
         tx.user = user;
         tx.stock = stock;
         stockTransactionRepository.save(tx);

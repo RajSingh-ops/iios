@@ -13,6 +13,12 @@ services:
             - frontnet
         environment: # setting env variable inside container os can be access by @value(${...})
             OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+            GEMINI_API_KEY: ${GEMINI_API_KEY}
+            db_src: ${db_src}
+            db_user: ${db_user}
+            db_password: ${db_password}
+            db_class: ${db_class}
+            instruction: ${instruction}
 
 networks:
     frontnet: null
