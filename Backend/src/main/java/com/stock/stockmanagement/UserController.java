@@ -1,11 +1,24 @@
 package com.stock.stockmanagement;
 
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
-import jakarta.annotation.PostConstruct;
-import java.util.Optional;
+
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -15,70 +28,100 @@ public class UserController {
     private UserRepository userRepository;
 
     @Autowired
-    private StockRepository stockRepository;
+    private PasswordEncoder passwordEncoder;
 
     @Autowired
-    private StockTransactionRepository stockTransactionRepository;
+    private SecurityContextRepository securityContextRepository;
 
-    @PostConstruct
-    public void migrateData() {
-        Optional<User> rajOpt = userRepository.findByUsername("Raj");
-        User raj;
-        if (rajOpt.isEmpty()) {
-            raj = new User();
-            raj.username = "Raj";
-            raj.password = "password";
-            raj.startingBalance = 10000;
-            raj = userRepository.save(raj);
-            System.out.println("Created default user: Raj");
+    private void establishSession(User user, HttpServletRequest request, HttpServletResponse response) {
+        if (request.getSession(false) != null) {
+            request.changeSessionId();
         } else {
-            raj = rajOpt.get();
+            request.getSession(true);
         }
 
-        List<Stock> orphanedStocks = stockRepository.findAll().stream()
-            .filter(s -> s.user == null)
-            .toList();
-        for (Stock s : orphanedStocks) {
-            s.user = raj;
-        }
-        if (!orphanedStocks.isEmpty()) {
-            stockRepository.saveAll(orphanedStocks);
-            System.out.println("Migrated " + orphanedStocks.size() + " orphaned stocks to Raj.");
-        }
-
-        List<StockTransaction> orphanedTx = stockTransactionRepository.findAll().stream()
-            .filter(t -> t.user == null)
-            .toList();
-        for (StockTransaction t : orphanedTx) {
-            t.user = raj;
-        }
-        if (!orphanedTx.isEmpty()) {
-            stockTransactionRepository.saveAll(orphanedTx);
-            System.out.println("Migrated " + orphanedTx.size() + " orphaned transactions to Raj.");
-        }
+        Authentication auth = UsernamePasswordAuthenticationToken.authenticated(
+            user.username,
+            null,
+            List.of(new SimpleGrantedAuthority("ROLE_USER"))
+        );
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(auth);
+        SecurityContextHolder.setContext(context);
+        securityContextRepository.saveContext(context, request, response);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody User loginReq) {
-        Optional<User> userOpt = userRepository.findByUsername(loginReq.username);
-        if (userOpt.isPresent() && userOpt.get().password.equals(loginReq.password)) {
-            return ResponseEntity.ok(userOpt.get());
+    public ResponseEntity<?> login(
+            @RequestBody User loginReq,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        if (loginReq.username == null || loginReq.username.isBlank()
+                || loginReq.password == null || loginReq.password.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Username and password are required"));
         }
-        return ResponseEntity.status(401).body("Invalid credentials");
+
+        String username = loginReq.username.trim();
+        Optional<User> userOpt = userRepository.findByUsername(username);
+        if (userOpt.isPresent() && userOpt.get().password != null
+                && passwordEncoder.matches(loginReq.password, userOpt.get().password)) {
+            User user = userOpt.get();
+            establishSession(user, request, response);
+            return ResponseEntity.ok(user);
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Invalid credentials"));
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody User req) {
-        if (userRepository.findByUsername(req.username).isPresent()) {
-            return ResponseEntity.badRequest().body("Username already exists");
+    public ResponseEntity<?> register(
+            @RequestBody User req,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        if (req.username == null || req.username.isBlank()
+                || req.password == null || req.password.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Username and password are required"));
         }
+
+        String username = req.username.trim();
+        if (userRepository.findByUsername(username).isPresent()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "Username already exists"));
+        }
+
         User user = new User();
-        user.username = req.username;
-        user.password = req.password;
+        user.username = username;
+        user.password = passwordEncoder.encode(req.password);
         if (req.startingBalance > 0) {
             user.startingBalance = req.startingBalance;
         }
-        userRepository.save(user);
+        user = userRepository.save(user);
+        establishSession(user, request, response);
         return ResponseEntity.ok(user);
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<?> me(Authentication auth) {
+        if (auth == null || !auth.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Not authenticated"));
+        }
+        return userRepository.findByUsername(auth.getName())
+            .<ResponseEntity<?>>map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Not authenticated")));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(HttpServletRequest request, HttpServletResponse response) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        SecurityContextHolder.clearContext();
+
+        Cookie cookie = new Cookie("JSESSIONID", "");
+        cookie.setPath("/");
+        cookie.setHttpOnly(true);
+        cookie.setMaxAge(0);
+        response.addCookie(cookie);
+
+        return ResponseEntity.ok(Map.of("message", "Logged out"));
     }
 }

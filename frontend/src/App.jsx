@@ -6,18 +6,21 @@ import AddProduct from './components/AddProduct';
 import OcrUpload from './components/OcrUpload';
 import Transactions from './components/Transactions';
 import AiAssistant from './components/AiAssistant';
+import { apiFetch } from './api';
 
 export default function App() {
     const [user, setUser] = useState(null);
+    const [authChecking, setAuthChecking] = useState(true);
     const [activeTab, setActiveTab] = useState('products');
     const [toastMsg, setToastMsg] = useState(null);
     const [refreshKey, setRefreshKey] = useState(0);
 
     useEffect(() => {
-        const stored = localStorage.getItem('stockUser');
-        if (stored) {
-            setUser(JSON.parse(stored));
-        }
+        apiFetch('/api/auth/me')
+            .then((res) => res.json())
+            .then((data) => setUser(data))
+            .catch(() => setUser(null))
+            .finally(() => setAuthChecking(false));
     }, []);
 
     const handleToast = ({ msg, type = 'success' }) => {
@@ -31,10 +34,18 @@ export default function App() {
         }
     }, [toastMsg]);
 
-    const handleLogout = () => {
-        localStorage.removeItem('stockUser');
+    const handleLogout = async () => {
+        try {
+            await apiFetch('/api/auth/logout', { method: 'POST' });
+        } catch (e) {
+            // Clear local user state even if session was already expired
+        }
         setUser(null);
     };
+
+    if (authChecking) {
+        return null;
+    }
 
     if (!user) {
         return <Landing onLogin={setUser} />;

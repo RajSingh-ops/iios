@@ -23,8 +23,7 @@ export default function Auth({ onLogin }) {
                 
             const res = await apiFetch(endpoint, { method: 'POST', body });
             const data = await res.json();
-            
-            localStorage.setItem('stockUser', JSON.stringify(data));
+
             onLogin(data);
         } catch (e) {
             setError(e.message);

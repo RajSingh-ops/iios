@@ -3,7 +3,9 @@ package com.stock.stockmanagement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 
@@ -23,21 +25,23 @@ public class AiController {
     @Autowired
     private UserRepository userRepository;
 
-    private User getUser(Long userId) {
-        if (userId == null) throw new RuntimeException("Missing X-User-Id header");
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    private User getUser(Authentication auth) {
+        if (auth == null || !auth.isAuthenticated()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not authenticated");
+        }
+        return userRepository.findByUsername(auth.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
     }
 
     @PostMapping("/chat")
     public ResponseEntity<Map<String, Object>> chat(
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            Authentication auth,
             @RequestBody Map<String, String> body) {
 
         Map<String, Object> response = new LinkedHashMap<>();
+        User user = getUser(auth);
 
         try {
-            User user = getUser(userId);
             String userMessage = body.get("message");
 
             if (userMessage == null || userMessage.isBlank()) {
@@ -66,12 +70,12 @@ public class AiController {
 
     @PostMapping("/optimize-price")
     public ResponseEntity<Map<String, Object>> optimizePrice(
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            Authentication auth,
             @RequestBody Map<String, Object> body) {
         
         Map<String, Object> response = new LinkedHashMap<>();
+        User user = getUser(auth);
         try {
-            User user = getUser(userId);
             String product = (String) body.get("product");
             int bp = Integer.parseInt(body.get("bp").toString());
             int sp = Integer.parseInt(body.get("sp").toString());

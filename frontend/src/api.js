@@ -2,12 +2,6 @@ const BASE_URL = '';
 
 export async function apiFetch(endpoint, options = {}) {
     if (!options.headers) options.headers = {};
-    
-    const stored = localStorage.getItem('stockUser');
-    if (stored) {
-        const user = JSON.parse(stored);
-        options.headers['X-User-Id'] = user.id;
-    }
 
     if (options.body && !(options.body instanceof FormData) && typeof options.body === 'object') {
         options.body = JSON.stringify(options.body);
@@ -16,16 +10,21 @@ export async function apiFetch(endpoint, options = {}) {
         }
     }
 
-    const response = await fetch(`${BASE_URL}${endpoint}`, options);
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
+        credentials: 'include',
+        ...options
+    });
     
     if (!response.ok) {
         let errMsg = 'API Error';
-        try {
-            const errData = await response.json();
-            errMsg = errData.message || errMsg;
-        } catch {
-            const errText = await response.text();
-            errMsg = errText || errMsg;
+        const errText = await response.text();
+        if (errText) {
+            try {
+                const errData = JSON.parse(errText);
+                errMsg = errData.message || errText;
+            } catch {
+                errMsg = errText;
+            }
         }
         throw new Error(errMsg);
     }

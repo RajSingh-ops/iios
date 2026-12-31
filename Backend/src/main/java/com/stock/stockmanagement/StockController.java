@@ -1,8 +1,10 @@
 package com.stock.stockmanagement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import com.stock.stockmanagement.*;
 import java.util.*;
 import org.springframework.http.ResponseEntity;
@@ -23,18 +25,20 @@ public class StockController {
     @Autowired
     private UserRepository userRepository;
 
-    private User getUser(Long userId) {
-        if (userId == null) throw new RuntimeException("Missing X-User-Id header");
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+    private User getUser(Authentication auth) {
+        if (auth == null || !auth.isAuthenticated()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not authenticated");
+        }
+        return userRepository.findByUsername(auth.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
     }
 
     @Value("${tesseract.datapath:C:/Program Files/Tesseract-OCR/tessdata}")
     private String tessDataPath;
 
     @PostMapping("/addProduct")
-    public String addProduct(@RequestHeader(value="X-User-Id", required=false) Long userId, @RequestBody Stock product){
-        User user = getUser(userId);
+    public String addProduct(Authentication auth, @RequestBody Stock product){
+        User user = getUser(auth);
         Stock saved = stockService.addOrUpdateStock(user, product.pro, product.qty, product.bp, product.sp);
         if (product.type1 != null && !product.type1.isBlank()) {
             saved.type1 = product.type1;
@@ -47,15 +51,15 @@ public class StockController {
     }
 
     @GetMapping("/products")
-    public List<Stock> getProducts(@RequestHeader(value="X-User-Id", required=false) Long userId){
-        User user = getUser(userId);
+    public List<Stock> getProducts(Authentication auth){
+        User user = getUser(auth);
         return stockRepository.findByUserId(user.id);
     }
     @PostMapping(value = "/addProductBulk", consumes = "text/plain")
     @Transactional
-    public ResponseEntity<String> addBulk(@RequestHeader(value="X-User-Id", required=false) Long userId, @RequestBody String body) {
+    public ResponseEntity<String> addBulk(Authentication auth, @RequestBody String body) {
+        User user = getUser(auth);
         try {
-            User user = getUser(userId);
             if (body == null || body.trim().isEmpty()) {
                 return ResponseEntity.badRequest().body("Empty input");
             }
@@ -94,9 +98,9 @@ public class StockController {
 
     @PostMapping(value = "/sellProductBulk", consumes = "text/plain")
     @Transactional
-    public ResponseEntity<String> sellBulk(@RequestHeader(value="X-User-Id", required=false) Long userId, @RequestBody String body) {
+    public ResponseEntity<String> sellBulk(Authentication auth, @RequestBody String body) {
+        User user = getUser(auth);
         try {
-            User user = getUser(userId);
             if (body == null || body.trim().isEmpty()) {
                 return ResponseEntity.badRequest().body("Empty input");
             }
@@ -137,8 +141,8 @@ public class StockController {
     }
     @DeleteMapping("/sellpro/{id}")
     @Transactional
-    public String delPro(@RequestHeader(value="X-User-Id", required=false) Long userId, @PathVariable Long id){
-        User user = getUser(userId);
+    public String delPro(Authentication auth, @PathVariable Long id){
+        User user = getUser(auth);
         Optional<Stock> b = stockRepository.findById(id);
         if(b.isPresent()){
             Stock stock = b.get();
@@ -166,8 +170,8 @@ public class StockController {
     }
 
     @GetMapping("/stats/balance")
-    public Map<String, Object> getBalanceStats(@RequestHeader(value="X-User-Id", required=false) Long userId) {
-        User user = getUser(userId);
+    public Map<String, Object> getBalanceStats(Authentication auth) {
+        User user = getUser(auth);
         Map<String, Object> stats = new LinkedHashMap<>();
 
         int startingBalance = user.startingBalance;
@@ -197,8 +201,8 @@ public class StockController {
 
     @PostMapping("/transaction")
     @Transactional
-    public ResponseEntity<String> recordTransaction(@RequestHeader(value="X-User-Id", required=false) Long userId, @RequestBody StockTransaction tx) {
-        User user = getUser(userId);
+    public ResponseEntity<String> recordTransaction(Authentication auth, @RequestBody StockTransaction tx) {
+        User user = getUser(auth);
         Optional<Stock> stockOpt = stockRepository.findById(tx.stock != null ? tx.stock.id : null);
         if (stockOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Stock not found");
@@ -224,28 +228,28 @@ public class StockController {
     }
 
     @GetMapping("/transactions")
-    public List<StockTransaction> getAllTransactions(@RequestHeader(value="X-User-Id", required=false) Long userId) {
-        User user = getUser(userId);
+    public List<StockTransaction> getAllTransactions(Authentication auth) {
+        User user = getUser(auth);
         return stockTransactionRepository.findAllByUserIdOrderByTransactionDateDesc(user.id);
     }
 
     @GetMapping("/transactions/{type}")
-    public List<StockTransaction> getTransactionsByType(@RequestHeader(value="X-User-Id", required=false) Long userId, @PathVariable String type) {
-        User user = getUser(userId);
+    public List<StockTransaction> getTransactionsByType(Authentication auth, @PathVariable String type) {
+        User user = getUser(auth);
         return stockTransactionRepository.findByUserIdAndTypeOrderByTransactionDateDesc(user.id, type.toUpperCase());
     }
 
     @GetMapping("/transactions/stock/{stockId}")
-    public List<StockTransaction> getTransactionsByStock(@RequestHeader(value="X-User-Id", required=false) Long userId, @PathVariable Long stockId) {
-        User user = getUser(userId);
+    public List<StockTransaction> getTransactionsByStock(Authentication auth, @PathVariable Long stockId) {
+        User user = getUser(auth);
         return stockTransactionRepository.findByUserIdAndStockId(user.id, stockId);
     }
 
     @PostMapping("/uploadStockImage")
-    public ResponseEntity<Map<String, Object>> uploadStockImage(@RequestHeader(value="X-User-Id", required=false) Long userId, @RequestParam("file") MultipartFile file) {
+    public ResponseEntity<Map<String, Object>> uploadStockImage(Authentication auth, @RequestParam("file") MultipartFile file) {
         Map<String, Object> response = new LinkedHashMap<>();
+        User user = getUser(auth);
         try {
-            User user = getUser(userId);
         
             if (file.isEmpty()) {
                 response.put("error", "No file uploaded");
