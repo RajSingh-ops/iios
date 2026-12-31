@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../api';
+import { ActivityIcon } from './Icons';
 
 export default function Transactions({ setToast }) {
     const [stats, setStats] = useState(null);
@@ -36,47 +37,69 @@ export default function Transactions({ setToast }) {
     };
 
     return (
-        <div className="tab-content active">
+        <section>
+            <div className="section-header">
+                <div>
+                    <h2 className="section-title">Transactions</h2>
+                    <p className="section-subtitle">Cash flow and stock movement history.</p>
+                </div>
+            </div>
+
             {stats && (
                 <div className="stats-grid">
                     <div className="stat-card">
-                        <div className="stat-icon">🏦</div>
                         <div className="stat-label">Starting Balance</div>
                         <div className="stat-value">₹{stats.startingBalance?.toLocaleString()}</div>
                     </div>
                     <div className="stat-card">
-                        <div className="stat-icon">📥</div>
-                        <div className="stat-label">Money Spent (IN)</div>
-                        <div className="stat-value" style={{ color: '#ef4444' }}>-₹{stats.totalSpent?.toLocaleString()}</div>
+                        <div className="stat-label">Spent (IN)</div>
+                        <div className="stat-value negative">-₹{stats.totalSpent?.toLocaleString()}</div>
                     </div>
                     <div className="stat-card">
-                        <div className="stat-icon">📤</div>
-                        <div className="stat-label">Money Earned (OUT)</div>
-                        <div className="stat-value" style={{ color: '#60a5fa' }}>+₹{stats.totalEarned?.toLocaleString()}</div>
+                        <div className="stat-label">Earned (OUT)</div>
+                        <div className="stat-value positive">+₹{stats.totalEarned?.toLocaleString()}</div>
                     </div>
-                    <div className={`stat-card ${stats.currentBalance >= stats.startingBalance ? 'profit-positive' : 'profit-negative'}`}>
-                        <div className="stat-icon">💰</div>
+                    <div className="stat-card">
                         <div className="stat-label">Current Balance</div>
                         <div className="stat-value">₹{stats.currentBalance?.toLocaleString()}</div>
                     </div>
-                    <div className={`stat-card ${stats.profit >= 0 ? 'profit-positive' : 'profit-negative'}`}>
-                        <div className="stat-icon">🔥</div>
+                    <div className="stat-card">
                         <div className="stat-label">Net Profit / Loss</div>
-                        <div className="stat-value">{stats.profit >= 0 ? '+' : '-'}₹{Math.abs(stats.profit).toLocaleString()}</div>
+                        <div className={`stat-value ${stats.profit >= 0 ? 'positive' : 'negative'}`}>
+                            {stats.profit >= 0 ? '+' : '-'}₹{Math.abs(stats.profit).toLocaleString()}
+                        </div>
                     </div>
                 </div>
             )}
 
-            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-                <button className={`btn btn-sm ${filter === 'all' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setFilter('all')}>All</button>
-                <button className={`btn btn-sm ${filter === 'IN' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setFilter('IN')}>📥 IN</button>
-                <button className={`btn btn-sm ${filter === 'OUT' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setFilter('OUT')}>📤 OUT</button>
+            <div className="filter-bar" role="group" aria-label="Filter transactions">
+                <button
+                    className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
+                    onClick={() => setFilter('all')}
+                >
+                    All
+                </button>
+                <button
+                    className={`filter-btn ${filter === 'IN' ? 'active' : ''}`}
+                    onClick={() => setFilter('IN')}
+                >
+                    IN
+                </button>
+                <button
+                    className={`filter-btn ${filter === 'OUT' ? 'active' : ''}`}
+                    onClick={() => setFilter('OUT')}
+                >
+                    OUT
+                </button>
             </div>
 
             {transactions.length === 0 ? (
                 <div className="empty-state">
-                    <div className="icon">📊</div>
-                    <p>No transactions yet.</p>
+                    <div className="empty-icon">
+                        <ActivityIcon size={20} />
+                    </div>
+                    <p>No transactions yet</p>
+                    <span>Stock entries and sales will appear here.</span>
                 </div>
             ) : (
                 <div className="table-wrap">
@@ -93,18 +116,24 @@ export default function Transactions({ setToast }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {transactions.map(tx => {
+                            {transactions.map((tx) => {
                                 const amount = tx.qty * (tx.pricePerUnit || 0);
                                 const isIn = tx.type === 'IN';
                                 return (
                                     <tr key={tx.id}>
-                                        <td>{tx.id}</td>
-                                        <td>{tx.pro || '-'}</td>
-                                        <td><span className={`badge badge-${isIn ? 'in' : 'out'}`}>{tx.type}</span></td>
-                                        <td>{tx.qty}</td>
-                                        <td><strong style={{ color: isIn ? '#ef4444' : '#60a5fa' }}>{isIn ? '-' : '+'}₹{amount}</strong></td>
+                                        <td className="tabular-nums">{tx.id}</td>
+                                        <td className="cell-primary">{tx.pro || '-'}</td>
+                                        <td>
+                                            <span className={`badge badge-${isIn ? 'in' : 'out'}`}>{tx.type}</span>
+                                        </td>
+                                        <td className="tabular-nums">{tx.qty}</td>
+                                        <td className={`tabular-nums ${isIn ? 'text-negative' : 'text-positive'}`}>
+                                            {isIn ? '-' : '+'}₹{amount.toLocaleString()}
+                                        </td>
                                         <td>{tx.note || '-'}</td>
-                                        <td>{tx.transactionDate ? new Date(tx.transactionDate).toLocaleString() : '-'}</td>
+                                        <td className="tabular-nums">
+                                            {tx.transactionDate ? new Date(tx.transactionDate).toLocaleString() : '-'}
+                                        </td>
                                     </tr>
                                 );
                             })}
@@ -112,6 +141,6 @@ export default function Transactions({ setToast }) {
                     </table>
                 </div>
             )}
-        </div>
+        </section>
     );
 }

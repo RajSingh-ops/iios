@@ -6,6 +6,7 @@ import AddProduct from './components/AddProduct';
 import OcrUpload from './components/OcrUpload';
 import Transactions from './components/Transactions';
 import AiAssistant from './components/AiAssistant';
+import { BoxIcon, PlusIcon, ScanIcon, ActivityIcon } from './components/Icons';
 import { apiFetch } from './api';
 
 export default function App() {
@@ -38,7 +39,6 @@ export default function App() {
         try {
             await apiFetch('/api/auth/logout', { method: 'POST' });
         } catch (e) {
-            // Clear local user state even if session was already expired
         }
         setUser(null);
     };
@@ -54,26 +54,50 @@ export default function App() {
     return (
         <>
             <Header user={user} onLogout={handleLogout} />
-            
-            <div className="container">
-                <div className="tabs">
-                    <button className={`tab ${activeTab === 'products' ? 'active' : ''}`} onClick={() => setActiveTab('products')}>📋 Products</button>
-                    <button className={`tab ${activeTab === 'add' ? 'active' : ''}`} onClick={() => setActiveTab('add')}>➕ Add Product</button>
-                    <button className={`tab ${activeTab === 'ocr' ? 'active' : ''}`} onClick={() => setActiveTab('ocr')}>📷 OCR Upload</button>
-                    <button className={`tab ${activeTab === 'transactions' ? 'active' : ''}`} onClick={() => setActiveTab('transactions')}>💰 Transactions & Profit</button>
-                </div>
 
-                {activeTab === 'products' && <Products refreshKey={refreshKey} setRefreshKey={setRefreshKey} setToast={handleToast} />}
-                {activeTab === 'add' && <AddProduct setRefreshKey={setRefreshKey} setToast={handleToast} />}
+            <main className="container">
+                <nav className="tabs" aria-label="Primary">
+                    <button
+                        className={`tab ${activeTab === 'products' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('products')}
+                    >
+                        <BoxIcon size={15} /> Products
+                    </button>
+                    <button
+                        className={`tab ${activeTab === 'add' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('add')}
+                    >
+                        <PlusIcon size={15} /> Add Stock
+                    </button>
+                    <button
+                        className={`tab ${activeTab === 'ocr' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('ocr')}
+                    >
+                        <ScanIcon size={15} /> OCR Import
+                    </button>
+                    <button
+                        className={`tab ${activeTab === 'transactions' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('transactions')}
+                    >
+                        <ActivityIcon size={15} /> Transactions
+                    </button>
+                </nav>
+
+                {activeTab === 'products' && (
+                    <Products refreshKey={refreshKey} setRefreshKey={setRefreshKey} setToast={handleToast} />
+                )}
+                {activeTab === 'add' && (
+                    <AddProduct setRefreshKey={setRefreshKey} setToast={handleToast} />
+                )}
                 {activeTab === 'ocr' && <OcrUpload setToast={handleToast} />}
                 {activeTab === 'transactions' && <Transactions setToast={handleToast} />}
 
                 <AiAssistant setToast={handleToast} />
-            </div>
+            </main>
 
             {toastMsg && (
                 <div className="toast-container">
-                    <div className={`toast toast-${toastMsg.type}`}>
+                    <div key={toastMsg.id} className={`toast toast-${toastMsg.type}`}>
                         {toastMsg.msg}
                     </div>
                 </div>

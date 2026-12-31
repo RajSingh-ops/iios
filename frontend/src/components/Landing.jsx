@@ -1,35 +1,46 @@
 import React from 'react';
 import Auth from './Auth';
+import { BoxIcon, ActivityIcon, ScanIcon, LayersIcon, ShieldIcon } from './Icons';
 
 export default function Landing({ onLogin }) {
     return (
         <div className="landing-wrapper">
-            <div className="landing-content">
-                <h1 className="landing-title">Modernize Your Inventory.</h1>
+            <section className="landing-content">
+                <div className="landing-brand">
+                    <div className="brand-mark">
+                        <BoxIcon size={16} />
+                    </div>
+                    <span>IIOS</span>
+                </div>
+
+                <h1 className="landing-title">Inventory management, simplified.</h1>
                 <p className="landing-subtitle">
-                    A lightning-fast, premium inventory optimization system. 
-                    Track your products, seamlessly bulk-update stock, process OCR entries, and analyze your real-time profit with zero hassle.
+                    Track products, process bulk updates, import stock lists via OCR, and monitor balances in one focused workspace.
                 </p>
 
                 <div className="landing-features">
                     <div className="feature-item">
-                        <span style={{ fontSize: '1.2rem' }}>⚡</span> Real-time Profit Tracking
+                        <ActivityIcon size={16} />
+                        <span>Real-time balance tracking</span>
                     </div>
                     <div className="feature-item">
-                        <span style={{ fontSize: '1.2rem' }}>📷</span> AI OCR Image Import
+                        <ScanIcon size={16} />
+                        <span>OCR stock image import</span>
                     </div>
                     <div className="feature-item">
-                        <span style={{ fontSize: '1.2rem' }}>📦</span> Seamless Bulk Actions
+                        <LayersIcon size={16} />
+                        <span>Bulk add and sell</span>
                     </div>
                     <div className="feature-item">
-                        <span style={{ fontSize: '1.2rem' }}>🔐</span> Secure Isolated Data
+                        <ShieldIcon size={16} />
+                        <span>Isolated user workspaces</span>
                     </div>
                 </div>
-            </div>
-            
-            <div className="auth-sidebar">
+            </section>
+
+            <aside className="auth-sidebar">
                 <Auth onLogin={onLogin} />
-            </div>
+            </aside>
         </div>
     );
 }

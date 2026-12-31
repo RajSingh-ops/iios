@@ -1,23 +1,24 @@
 import React from 'react';
+import { BoxIcon, LogoutIcon } from './Icons';
 
 export default function Header({ user, onLogout }) {
     return (
-        <div className="header">
-            <h1>📦 Intelligent Inventory Optimization System</h1>
+        <header className="header">
+            <div className="header-brand">
+                <div className="brand-mark">
+                    <BoxIcon size={16} />
+                </div>
+                <span className="header-title">IIOS</span>
+                <span className="header-subtitle">Inventory Optimization System</span>
+            </div>
             {user && (
-                <div className="header-actions" style={{ alignItems: 'center', gap: '1rem' }}>
-                    <span style={{ color: '#fff', fontSize: '0.85rem' }}>
-                        Hi, {user.username}
-                    </span>
-                    <button 
-                        className="btn btn-sm btn-outline" 
-                        style={{ borderColor: 'rgba(255,255,255,0.5)', color: '#fff' }} 
-                        onClick={onLogout}
-                    >
-                        Logout
+                <div className="header-actions">
+                    <span className="user-pill">{user.username}</span>
+                    <button className="btn btn-sm btn-outline" onClick={onLogout}>
+                        <LogoutIcon size={14} /> Log out
                     </button>
                 </div>
             )}
-        </div>
+        </header>
     );
 }
