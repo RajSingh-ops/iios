@@ -3,13 +3,6 @@ pipeline {
     agent any
 
     stages {
-        stage('Build frontend') {
-            steps {
-                dir('frontend') {
-                    sh 'npm ci && npm run build'
-                }
-            }
-        }
         stage('Build images') {
             steps {
                 sh 'docker build -t backend:1.0 ./Backend'
