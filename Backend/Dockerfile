@@ -8,6 +8,10 @@ RUN mvn package -DskipTests
 
 #creating jre container
 FROM eclipse-temurin:25-jre
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng libtesseract-dev \
+    && rm -rf /var/lib/apt/lists/*
+ENV TESSERACT_DATAPATH=/usr/share/tesseract-ocr/5/tessdata
 WORKDIR /app
 COPY --from=build /build/target/*.jar backend.jar
 ENTRYPOINT ["java","-jar","backend.jar"]

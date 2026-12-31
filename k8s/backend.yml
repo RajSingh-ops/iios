@@ -17,6 +17,11 @@ spec:
           image: backend:1.0
           ports:
             - containerPort: 8080
+          env:
+            - name: REDIS_HOST
+              value: redis
+            - name: REDIS_PORT
+              value: "6379"
           envFrom:
             - secretRef:
                 name: backend-secrets

@@ -6,9 +6,27 @@ services:
             - frontnet
         ports:
             - 3000:80
+    redis:
+        image: redis:7-alpine
+        container_name: redis
+        networks:
+            - frontnet
+        ports:
+            - 6379:6379
+        command: redis-server --appendonly yes
+        volumes:
+            - redis_data:/data
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 5s
+            timeout: 3s
+            retries: 5
     backend:
         image: backend:1.0
         container_name: backend
+        depends_on:
+            redis:
+                condition: service_healthy
         networks: 
             - frontnet
         environment: # setting env variable inside container os can be access by @value(${...})
@@ -19,7 +37,12 @@ services:
             db_password: ${db_password}
             db_class: ${db_class}
             instruction: ${instruction}
+            REDIS_HOST: ${REDIS_HOST:-redis}
+            REDIS_PORT: ${REDIS_PORT:-6379}
 
 networks:
     frontnet: null
+
+volumes:
+    redis_data:
 
