@@ -1,4 +1,4 @@
-//bat -> windows sh-> linus
+//bat -> windows sh-> linux/docker
 pipeline {
     agent any
 
@@ -6,23 +6,23 @@ pipeline {
         stage('Build frontend') {
             steps {
                 dir('frontend') {
-                    bat 'npm ci && npm run build'
+                    sh 'npm ci && npm run build'
                 }
             }
         }
         stage('Build images') {
             steps {
-                bat 'docker build -t backend:1.0 ./Backend'
-                bat 'docker build -t frontend:1.0 ./frontend'
+                sh 'docker build -t backend:1.0 ./Backend'
+                sh 'docker build -t frontend:1.0 ./frontend'
             }
         }
         stage('Deploy') {
             steps {
-                    withCredentials([file(credentialsId: 'iios-env', variable: 'ENV_FILE')]) {
-                                bat 'copy /Y "%ENV_FILE%" .env'
-                                bat 'docker compose up -d'
-                    }
+                withCredentials([file(credentialsId: 'iios-env', variable: 'ENV_FILE')]) {
+                    sh 'cp "$ENV_FILE" .env'
+                    sh 'docker compose up -d'
                 }
             }
         }
     }
+}
