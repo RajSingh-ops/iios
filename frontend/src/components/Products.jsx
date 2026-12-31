@@ -4,7 +4,6 @@ import { apiFetch } from '../api';
 export default function Products({ refreshKey, setRefreshKey, setToast }) {
 
     const [products, setProducts] = useState([]);
-    const [aiLoadingId, setAiLoadingId] = useState(null);
 
     useEffect(() => {
         loadProducts();
@@ -29,28 +28,6 @@ export default function Products({ refreshKey, setRefreshKey, setToast }) {
             setRefreshKey(Date.now());
         } catch (e) {
             setToast({ msg: 'Sell failed', type: 'error' });
-        }
-    };
-
-    const optimizePrice = async (product) => {
-        if (!product.bp || !product.sp) {
-            setToast({ msg: 'Need both Buy Price and Sell Price to optimize!', type: 'error' });
-            return;
-        }
-        setAiLoadingId(product.id);
-        setToast({ msg: `🤖 Analyzing price strategy for ${product.pro}...`, type: 'info' });
-        try {
-            const res = await apiFetch('/ai/optimize-price', {
-                method: 'POST',
-                body: { product: product.pro, bp: product.bp, sp: product.sp }
-            });
-            const data = await res.json();
-            if (data.error) throw new Error(data.error);
-            alert(`🤖 AI Pricing Advice for ${product.pro}:\n\n${data.advice}`);
-        } catch (e) {
-            setToast({ msg: 'AI analysis failed: ' + e.message, type: 'error' });
-        } finally {
-            setAiLoadingId(null);
         }
     };
 
@@ -159,14 +136,6 @@ export default function Products({ refreshKey, setRefreshKey, setToast }) {
                                     <td>{s.sp || 0}</td>
                                     <td className="actions-cell">
                                         <button className="btn btn-success btn-sm" onClick={() => sellProduct(s.id)}>Sell 1</button>
-                                        <button 
-                                            className="btn btn-outline btn-sm" 
-                                            style={{ borderColor: '#a855f7', color: '#a855f7', display: 'flex', alignItems: 'center', gap: '4px' }}
-                                            onClick={() => optimizePrice(s)}
-                                            disabled={aiLoadingId === s.id}
-                                        >
-                                            {aiLoadingId === s.id ? '⏳' : '✨'} AI Check
-                                        </button>
                                     </td>
                                 </tr>
                             ))}

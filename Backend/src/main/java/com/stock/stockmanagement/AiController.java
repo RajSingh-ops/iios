@@ -36,53 +36,32 @@ public class AiController {
     @PostMapping("/chat")
     public ResponseEntity<Map<String, Object>> chat(
             Authentication auth,
-            @RequestBody Map<String, String> body) {
+            @RequestBody Map<String, Object> body) {
 
         Map<String, Object> response = new LinkedHashMap<>();
         User user = getUser(auth);
 
         try {
-            String userMessage = body.get("message");
+            String userMessage = body.get("message") != null ? body.get("message").toString() : null;
 
             if (userMessage == null || userMessage.isBlank()) {
                 response.put("error", "Message cannot be empty");
                 return ResponseEntity.badRequest().body(response);
             }
 
+            @SuppressWarnings("unchecked")
+            List<Map<String, String>> history = body.get("history") instanceof List<?> list
+                    ? (List<Map<String, String>>) list
+                    : List.of();
+
             List<StockTransaction> transactions = stockTransactionRepository.findAllByUserIdOrderByTransactionDateDesc(user.id);
 
             Map<String, Object> balanceStats = calculateBalance(user, transactions);
 
-            String aiResponse = aiService.ask(userMessage + "\nBalance Stats: " + balanceStats, user.id);
+            String aiResponse = aiService.ask(userMessage + "\nBalance Stats: " + balanceStats, String.valueOf(user.id), history);
 
             response.put("reply", aiResponse);
             response.put("model", "AI Assistant");
-            return ResponseEntity.ok(response);
-
-        } catch (RuntimeException e) {
-            response.put("error", e.getMessage());
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
-        } catch (Exception e) {
-            response.put("error", "AI service error: " + e.getMessage());
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
-        }
-    }
-
-    @PostMapping("/optimize-price")
-    public ResponseEntity<Map<String, Object>> optimizePrice(
-            Authentication auth,
-            @RequestBody Map<String, Object> body) {
-        
-        Map<String, Object> response = new LinkedHashMap<>();
-        User user = getUser(auth);
-        try {
-            String product = (String) body.get("product");
-            int bp = Integer.parseInt(body.get("bp").toString());
-            int sp = Integer.parseInt(body.get("sp").toString());
-
-            String aiResponse = aiService.optimizePrice(product, bp, sp, user.id);
-
-            response.put("advice", aiResponse);
             return ResponseEntity.ok(response);
 
         } catch (RuntimeException e) {

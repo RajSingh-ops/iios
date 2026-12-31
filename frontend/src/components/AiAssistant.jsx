@@ -42,9 +42,18 @@ export default function AiAssistant({ setToast }) {
         setLoading(true);
 
         try {
+            const clean = messages.filter((m) => !m.isError);
+            const history = [];
+            for (let i = 0; i < clean.length - 1; i++) {
+                if (clean[i].role === 'user' && clean[i + 1].role === 'assistant') {
+                    history.push({ user: clean[i].content, bot: clean[i + 1].content });
+                    i++;
+                }
+            }
+
             const res = await apiFetch('/ai/chat', {
                 method: 'POST',
-                body: { message: msg },
+                body: { message: msg, history: history.slice(-10) },
             });
             const data = await res.json();
 
